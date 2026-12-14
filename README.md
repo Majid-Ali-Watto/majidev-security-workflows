@@ -64,11 +64,20 @@ A scanner that crashes or an image that fails to build does not stop the run: it
 
 1. **Host this as its own repo** under `Majid-Ali-Watto`. If it is private: Settings → Actions → General → Access → *Accessible from repositories owned by the user*. If it is public, nothing to set.
 2. **Runner:** nothing to set up. The workflow runs on GitHub-hosted `ubuntu-latest`, which already has `docker` (buildx), `python3` and `flock`. An "Install scanners" step downloads `gitleaks`, `trufflehog` and (only when `images` is used) `trivy`, each pinned to a version and SHA-256. To upgrade one, bump its version and hash in that step.
-3. **Secrets** in each caller repo (Settings → Secrets and variables → Actions). A personal account has no account-level secrets, so add them to every repo that runs the scan:
+3. **Default alert settings (set once, copied to repos).** A reusable workflow only sees the *caller repo's* secrets and a personal account has no shared secrets, so a central default has to be copied into each repo. Keep the defaults in one local file and run the sync script:
+   ```bash
+   mkdir -p ~/.majidev-security && chmod 700 ~/.majidev-security
+   $EDITOR ~/.majidev-security/notify.env      # SMTP_SERVER, SMTP_PORT, ALERT_RECIPIENTS, ...
+   chmod 600 ~/.majidev-security/notify.env
+   printf 'Majid-Ali-Watto/group-expense-tracker\nMajid-Ali-Watto/kharcafy-node-be\n' > ~/.majidev-security/repos.txt
+   ./sync-notify-secrets.sh --dry-run          # preview, then run without --dry-run
+   ```
+   A repo that already has its own value for a name keeps it (the per-repo override); `--force` overwrites (use it to rotate the default). See the script header for the file format.
+4. **Secrets** in each caller repo (Settings → Secrets and variables → Actions). A personal account has no account-level secrets, so add them to every repo that runs the scan:
    - Email: `SMTP_SERVER`, `SMTP_PORT`, `ALERT_RECIPIENTS`; `SMTP_USERNAME` / `SMTP_PASSWORD` only if the relay needs auth.
    - Slack: `SLACK_WEBHOOK_URL` (incoming webhook).
-4. **Optional repo variable** `SECURITY_SCAN_NOTIFY` = `email` | `slack` | `both` | `none` — the central default channel for scheduled runs (falls back to `email`).
-5. In each repo copy the matching template from `templates/` to `.github/workflows/full-secret-scan.yml` (the owner is already `Majid-Ali-Watto`).
+5. **Optional repo variable** `SECURITY_SCAN_NOTIFY` = `email` | `slack` | `both` | `none` — the central default channel for scheduled runs (falls back to `email`).
+6. In each repo copy the matching template from `templates/` to `.github/workflows/full-secret-scan.yml` (the owner is already `Majid-Ali-Watto`).
 
 ## Caller templates
 
