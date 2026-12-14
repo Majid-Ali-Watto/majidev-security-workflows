@@ -110,7 +110,7 @@ Stagger the cron minute per repo so runs don't all start at once.
 | FE output folder | Scanned through the FE image (its runtime stage contains `.output`), not by running `npm run build` on the runner | same as image |
 
 - **Parallelism:** all inside the one job, so there is still one combined report. TruffleHog and Gitleaks run together on the history; up to `max_parallel_images` (default 2) images are built and scanned at once, and each image's TruffleHog and Trivy run together. Trivy goes through `/tmp/trivy-scan.lock` because its cache can't be opened by two processes at once. Each image's log is printed as one block when it finishes.
-- It never stops at the first finding. Every tool runs on every target, the job then fails **once**, and one list goes to email/Slack plus the run summary. A tool that crashes or an image that fails to build is listed under *Scan errors* (that target was not fully scanned) and fails the run too.
+- It never stops at the first finding. Every tool runs on every target, then one list goes to email/Slack plus the run summary. By default findings do **not** fail the job (it stays green with a warning annotation, since the alert is the notification); set `fail_on_findings: true` in the caller to fail on findings too. A tool that crashes or an image that fails to build is listed under *Scan errors* (that target was not fully scanned) and always fails the run, as does an alert that could not be delivered.
 - Secret values are never in the list, logs or alerts. TruffleHog's raw JSON (which contains them) is deleted at the end of the run.
 - `only_verified: true` limits TruffleHog to credentials it confirmed are live (less noise). Default is everything it matches.
 
