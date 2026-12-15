@@ -129,4 +129,4 @@ Stagger the cron minute per repo so runs don't all start at once.
 - Scheduled runs fire only from the repo's default branch.
 - SMTP credentials are only sent over TLS (implicit on 465, STARTTLS otherwise); the step refuses otherwise. Slack/email failures never hide a scan failure — the job is already red.
 - Alerts list up to 100 findings; the run summary holds up to 1000.
-- **Public repos:** their run logs and summaries are public, and every finding links to the flagged file at its commit, so for a public repo the log and summary show counts only. The full list goes only to the email (attachment) or Slack alert. Private repos still log the list. With `notify: none` on a public repo, nothing lists the findings.
+- **Run log and summary:** they can be public (and every finding links to the flagged file at its commit), so they show counts only, in every repo. The full list goes only to the email (attachment) or Slack alert. With `notify: none`, nothing lists the findings.
