@@ -131,5 +131,7 @@ Stagger the cron minute per repo so runs don't all start at once.
 - Alerts list up to 100 findings; the run summary holds up to 1000.
 - **Ignoring reviewed false positives:** put them in files at the repo root (a file is read from the default branch).
   - `.gitleaksignore` (Gitleaks): one fingerprint per line, `<full commit sha>:<file>:<rule>:<line>`; the fingerprint is in Gitleaks' own report.
-  - `.trufflehogignore` (TruffleHog, history and images): one path regex per line; `#` comments and blank lines are fine. A file whose path matches is not scanned at all, so prefer exact paths (`^docs/hosts\.md$`) over whole folders. For image scans the same lines are matched against paths inside the image (`^/usr/lib/`), passed as one comma-separated list, so those patterns cannot contain a comma. Callers must use a version of this workflow that has this feature.
+  - `.trufflehogignore` (TruffleHog, git history): one path regex per line; `#` comments and blank lines are fine. A file whose path matches is not scanned at all, so prefer exact paths (`^docs/hosts\.md$`) over whole folders.
+  - `.trufflehogignore-images` (TruffleHog, images): one glob per line (`/usr/lib/**`, `/app/node_modules/**`), matched against paths inside the image, `#` comments allowed. Globs, not regexes, and they cannot contain a comma.
+  - Callers must use a version of this workflow that has these files.
 - **Run log and summary:** they can be public (and every finding links to the flagged file at its commit), so they show counts only, in every repo. The full list goes only to the email (attachment) or Slack alert. With `notify: none`, nothing lists the findings.
