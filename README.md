@@ -4,7 +4,7 @@ Central reusable GitHub Actions workflows for the majidev repos (fe, services, d
 
 | File | Purpose |
 |---|---|
-| `.github/workflows/reusable-secret-scan.yml` | Secret scan of (1) every commit on every branch — TruffleHog + Gitleaks, and (2) each Docker image the caller lists — built locally, scanned with TruffleHog + Trivy, deleted. One combined findings list per run. |
+| `.github/workflows/reusable-secret-scan.yml` | Secret scan of (1) every commit on every branch and pull request — TruffleHog + Gitleaks, and (2) each Docker image the caller lists — built locally, scanned with TruffleHog + Trivy, deleted. One combined findings list per run. |
 | `templates/secret-scan-*.yml` | Thin callers to copy into each repo (see *Caller templates*). A caller owns the schedule, the manual trigger, the image list and the credentials. |
 
 ## How it works
@@ -105,7 +105,7 @@ Stagger the cron minute per repo so runs don't all start at once.
 
 | Target | How | Reported as |
 |---|---|---|
-| Code | All commits, all remote branches | `[history] trufflehog / gitleaks: rule - file:line @ commit` |
+| Code | All commits on all remote branches and pull requests | `[history] trufflehog / gitleaks: rule - file:line @ commit` |
 | Each image in `images` | `docker buildx build --load` from the repo's Dockerfile, then `trufflehog docker` + `trivy image --scanners secret` on every layer | `[image <name>] tool: rule - file (layer)` |
 | FE output folder | Scanned through the FE image (its runtime stage contains `.output`), not by running `npm run build` on the runner | same as image |
 
@@ -130,8 +130,9 @@ Stagger the cron minute per repo so runs don't all start at once.
 - SMTP credentials are only sent over TLS (implicit on 465, STARTTLS otherwise); the step refuses otherwise. Slack/email failures never hide a scan failure — the job is already red.
 - Alerts list up to 100 findings; the run summary holds up to 1000.
 - **Ignoring reviewed false positives:** put them in files at the repo root (a file is read from the default branch).
+  - Gitleaks runs its default rules plus shared password rules and placeholder allowlists, all in `reusable-secret-scan.yml`. Fix a false positive that can hit several repos there. A `.gitleaks.toml` in a repo replaces them.
   - `.gitleaksignore` (Gitleaks): one fingerprint per line, `<full commit sha>:<file>:<rule>:<line>`; the fingerprint is in Gitleaks' own report.
-  - `.trufflehogignore` (TruffleHog, git history): one path regex per line; `#` comments and blank lines are fine. A file whose path matches is not scanned at all, so prefer exact paths (`^docs/hosts\.md$`) over whole folders.
+  - `.trufflehogignore` (TruffleHog, git history): one path regex per line; `#` comments and blank lines are fine. Unverified matches in these files are dropped; a credential TruffleHog confirms is live is still reported. Prefer exact paths (`^docs/hosts\.md$`) over whole folders.
   - `.trufflehogignore-images` (TruffleHog, images): one glob per line (`/usr/lib/**`, `/app/node_modules/**`), matched against paths inside the image, `#` comments allowed. Globs, not regexes, and they cannot contain a comma.
   - Callers must use a version of this workflow that has these files.
 - **Run log and summary:** they can be public (and every finding links to the flagged file at its commit), so they show counts only, in every repo. The full list goes only to the email (attachment) or Slack alert. With `notify: none`, nothing lists the findings.
