@@ -40,7 +40,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  T["Trigger in the caller repo<br/>Sunday cron or manual run"] --> V1["Validate inputs<br/>notify, images"]
+  T["Trigger in the caller repo<br/>Monthly cron or manual run"] --> V1["Validate inputs<br/>notify, images"]
   V1 --> P["Install and check scanners"]
   P --> CO["Checkout full history<br/>every branch"]
   CO --> H["Scan git history<br/>TruffleHog + Gitleaks<br/>(run in parallel)"]
@@ -76,10 +76,10 @@ Pick one per repo; every file is a complete, ready-to-copy workflow.
 
 | Template | Use for |
 |---|---|
-| `secret-scan-fe.yml` | Frontend repo, or a demo frontend repo. History + `frontend` image. Sunday 22:00 UTC. |
-| `secret-scan-services.yml` | Backend repo, or a demo backend repo. History + the 5 service images. Sunday 22:15 UTC. |
-| `secret-scan-fe-and-services.yml` | One repo that holds both. History + frontend + all service images. Sunday 22:30 UTC. |
-| `secret-scan-history-only.yml` | Repos without a Dockerfile. History only; the runner needs no docker/trivy. Sunday 22:45 UTC. |
+| `secret-scan-fe.yml` | Frontend repo, or a demo frontend repo. History + `frontend` image. 1st of the month, 22:00 UTC. |
+| `secret-scan-services.yml` | Backend repo, or a demo backend repo. History + the 5 service images. 1st of the month, 22:15 UTC. |
+| `secret-scan-fe-and-services.yml` | One repo that holds both. History + frontend + all service images. 1st of the month, 22:30 UTC. |
+| `secret-scan-history-only.yml` | Repos without a Dockerfile. History only; the runner needs no docker/trivy. 1st of the month, 22:45 UTC. |
 | `secret-scan-manual-only.yml` | No schedule: run from the Actions tab only. |
 | `secret-scan-own-credentials.yml` | The repo supplies its own SMTP / recipients / Slack webhook via its own secrets. |
 | `secret-scan-explicit-all-values.yml` | Every input and all six secrets passed explicitly by the repo; no central default and no `inherit`. |
@@ -91,7 +91,7 @@ Stagger the cron minute per repo so runs don't all start at once.
 
 | Want | Do |
 |---|---|
-| Different schedule | Edit the `cron` in the repo's caller (templates default to Sunday 22:00-22:45 UTC). |
+| Different schedule | Edit the `cron` in the repo's caller (templates default to the 1st of the month, 22:00-22:45 UTC). |
 | Manual only | Delete the `schedule` block. |
 | Manual run | Actions → Full Secret Scan → Run workflow (choose `notify`). |
 | Different channel for one repo | Set repo variable `SECURITY_SCAN_NOTIFY`, or edit `notify:` in the caller. |
@@ -125,7 +125,7 @@ Stagger the cron minute per repo so runs don't all start at once.
 
 ## Notes
 
-- GitHub only reads `schedule` from the workflow in the repo itself, so the cron cannot live here. The template carries the Sunday-night default; each repo owns its copy.
+- GitHub only reads `schedule` from the workflow in the repo itself, so the cron cannot live here. The template carries the monthly default; each repo owns its copy.
 - Scheduled runs fire only from the repo's default branch.
 - SMTP credentials are only sent over TLS (implicit on 465, STARTTLS otherwise); the step refuses otherwise. Slack/email failures never hide a scan failure — the job is already red.
 - Alerts list up to 100 findings; the run summary holds up to 1000.
